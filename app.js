@@ -58,6 +58,7 @@ function limpiaEj(e, conSub = true) {
   const o = {id: ID(e.id) ? e.id : slug(e.n), n: TXT(e.n, 120) || 'Ejercicio', s: Math.min(20, Math.max(1, Math.round(num(e.s)) || 3)), r: TXT(e.r, 60), kg: num(e.kg), u: UN(e.u)};
   if (e.rep === 'seg') o.rep = 'seg';
   if (e.nota) o.nota = TXT(e.nota);
+  if (TXT(e.d).trim()) o.d = TXT(e.d, 40);
   if (num(e.inc) > 0) o.inc = num(e.inc);
   if (e.ap) { o.ap = true; o.apKg = num(e.apKg); o.apR = num(e.apR); }
   if (conSub && e.sub) { o.sub = {}; for (const [g, x] of Object.entries(OBJ(e.sub))) if (ID(g)) o.sub[g] = limpiaEj(x, false); }
@@ -173,6 +174,8 @@ function ultimoCal(id, antes) {
 }
 const subida = x => x.inc || (x.u === '+kg' || (x.kg ?? 0) >= 20 ? 2.5 : 1);
 function rango(r) { const m = String(r).match(/(\d+)\s*(?:-|–|a)\s*(\d+)/); if (m) return [+m[1], +m[2]]; const u = String(r).match(/^\s*(\d+)/); return u ? [+u[1], +u[1]] : null; }
+/* Descanso: si escribe solo números, pone la unidad (hasta 10 son minutos; más, segundos). */
+const descanso = t => { t = String(t).trim(); const m = t.match(/^\d+(?:[.,]\d+)?(?:\s*(?:-|a|y)\s*(\d+(?:[.,]\d+)?))?$/i); return m ? `${t} ${num(m[1] ?? t) <= 10 ? 'min' : 's'}` : t; };
 /* Propone subir si la última vez salieron todas las series con las repeticiones altas. */
 function sugiere(x, f) {
   const l = ultima(x.id, f), r = rango(x.r);
@@ -335,7 +338,7 @@ function tarjeta({x, e, tipo}, i) {
   for (let j = 0; j < n; j++) fs += fila(x, j, z.sets[j] || {}, valores(x, j));
   return `<section class="ej"><div class="ejt"><h3>${esc(x.n)}${rec ? ' <span class="pill">Récord</span>' : ''}</h3><button class="info" id="t-${esc(x.id)}" data-a="tec" data-v="${esc(x.id)}" aria-label="Técnica de ${esc(x.n)}">?</button></div>
   <div class="ejt ejb"><small>${x.r ? `${x.s} × ${esc(x.r)}` : ''}</small>${e ? `<div class="row"><button data-a="cambiar" data-v="${i}" aria-label="Cambiar ${esc(x.n)}">Cambiar</button><button data-a="editar" data-v="${i}" aria-label="Editar ${esc(x.n)}">Editar</button></div>` : ''}</div>
-  <div class="meta">${[por && `<b>${por}</b>`, info, esc(x.nota)].filter(Boolean).join('<br>')}</div>${sug}<div class="sets">${fs}</div><button class="add" data-a="serie" data-v="${esc(x.id)}" data-n="${n}">+ Añadir serie</button></section>`;
+  <div class="meta">${[por && `<b>${por}</b>`, info, esc(x.nota)].filter(Boolean).join('<br>')}</div>${e ? `<label class="desc">Descanso<input id="d-${esc(x.id)}" data-desc="${i}" autocomplete="off" maxlength="40" value="${esc(x.d)}" placeholder="Por ejemplo, 2-3 min"></label>` : ''}${sug}<div class="sets">${fs}</div><button class="add" data-a="serie" data-v="${esc(x.id)}" data-n="${n}">+ Añadir serie</button></section>`;
 }
 
 const formPeso = () => `<form class="pwf" id="pwForm"><input id="pwKg" inputmode="decimal" autocomplete="off" placeholder="Peso (kg)" aria-label="Peso en kg"><input id="pwF" type="date" value="${hoy}" max="${hoy}" aria-label="Fecha"><button class="pri">Guardar</button></form>`;
@@ -450,6 +453,7 @@ function hEditar(i) {
   <div class="g2"><label>Series<input id="e-s" data-ed="s" inputmode="numeric" value="${x.s}"></label><label>Repeticiones<input id="e-r" data-ed="r" value="${esc(x.r)}"></label>
   <label>Peso de partida (kg)<input id="e-kg" data-ed="kg" inputmode="decimal" value="${x.kg == null ? '' : n2(x.kg)}"></label><label>Subir de (kg)<input id="e-inc" data-ed="inc" inputmode="decimal" value="${x.inc ? n2(x.inc) : ''}" placeholder="${n2(subida(x))}"></label></div>
   <label>Se mide en<select id="e-u" data-ed="u">${[['kg', 'Kilos'], ['+kg', 'Kilos de lastre'], ['no', 'Repeticiones, sin peso'], ['seg', 'Segundos']].map(([v, l]) => `<option value="${v}"${v === t ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label>Descanso<input id="e-d" data-ed="d" autocomplete="off" maxlength="40" value="${esc(x.d)}" placeholder="Por ejemplo, 2-3 min"></label>
   <label>Nota<input id="e-nota" data-ed="nota" value="${esc(x.nota)}"></label>
   <label class="chk"><input type="checkbox" id="e-ap" data-ed="ap"${x.ap ? ' checked' : ''}> Serie de calentamiento</label>
   <div class="g2" id="calw"${x.ap ? '' : ' hidden'}><label>Peso (kg)<input id="e-apKg" data-ed="apKg" inputmode="decimal" value="${x.apKg == null ? '' : n2(x.apKg)}"></label><label>Repeticiones<input id="e-apR" data-ed="apR" inputmode="numeric" value="${x.apR ?? ''}"></label></div>
@@ -494,11 +498,11 @@ function hTecEd(id) {
 function hTecLista() { abre('Técnica', `<div class="list">${conPlan().map(x => `<button data-a="tecEd" data-v="${esc(x.id)}"><span>${esc(x.n)}<small>${S.tec[x.id] != null ? 'Escrito por ti' : tecBase(x) ? 'Consejo de la app' : 'Sin consejo'}</small></span><span class="der">Editar</span></button>`).join('')}</div>`); }
 
 /* ---------- resumen para IA, importar y copias ---------- */
-const FORMATO = `{"formato":"fitness-cambios-1","rutina":{"CLAVE_DEL_DIA":{"ejercicios":[{"id":"id existente, o quítalo si es nuevo","nombre":"Sentadilla","series":3,"reps":"6-8","kg":100,"medida":"kg","nota":""}]}}}`;
+const FORMATO = `{"formato":"fitness-cambios-1","rutina":{"CLAVE_DEL_DIA":{"ejercicios":[{"id":"id existente, o quítalo si es nuevo","nombre":"Sentadilla","series":3,"reps":"6-8","kg":100,"medida":"kg","descanso":"2-3 min","nota":""}]}}}`;
 const medida = e => e.u || (e.rep === 'seg' ? 'segundos' : 'repeticiones');
 function informe(dias) {
   const de = mas(hoy, -dias + 1), T = todos(), en = entrenos().filter(s => s.fecha >= de && s.fecha <= hoy).reverse(), L = [];
-  const linea = x => `${x.n}: ${x.s}×${x.r}${x.kg != null ? `, ${kgTxt(x, x.kg)} de partida` : ''}${x.nota ? ` (${x.nota})` : ''}`;
+  const linea = x => `${x.n}: ${x.s}×${x.r}${x.kg != null ? `, ${kgTxt(x, x.kg)} de partida` : ''}${x.d ? `, descanso ${x.d}` : ''}${x.nota ? ` (${x.nota})` : ''}`;
   L.push('# Resumen de entreno y dieta', `Del ${de} al ${hoy}. Eres mi entrenador: analiza esto en español claro, dime qué va bien, qué frenarías y qué cambiarías. Respeta mis objetivos, reglas y molestias. Si faltan datos, dilo.`);
   if (S.cfg.perfil) L.push('\n## Objetivos y reglas', S.cfg.perfil);
   L.push('\n## Semana normal', [1, 2, 3, 4, 5, 6, 0].map(d => `${DN[d]}: ${S.plan[S.semana[d]].n}`).join(' · '), '\n## Rutina actual');
@@ -530,9 +534,9 @@ function leeCambios(t) {
       if (!(num(q.series) >= 1) || q.reps == null) throw new Error(`A «${n}» le faltan series o repeticiones.`);
       const v = (ID(q.id) && T.get(q.id)) || [...T.values()].find(e => norm(e.n) === norm(n)), v0 = p.ej.find(e => e.id === v?.id) || v || {};
       const m = q.medida ?? (v ? medida(v) : 'kg');
-      const e = limpiaEj({...v0, id: v?.id || slug(n), n, s: q.series, r: q.reps, kg: q.kg === undefined ? v0.kg : q.kg, u: m, rep: m === 'segundos' ? 'seg' : null, nota: q.nota === undefined ? v0.nota : q.nota});
+      const e = limpiaEj({...v0, id: v?.id || slug(n), n, s: q.series, r: q.reps, kg: q.kg === undefined ? v0.kg : q.kg, u: m, rep: m === 'segundos' ? 'seg' : null, d: q.descanso === undefined ? v0.d : descanso(TXT(q.descanso, 40)), nota: q.nota === undefined ? v0.nota : q.nota});
       if (vistos.has(e.id)) throw new Error(`«${n}» está repetido en ${p.n}.`); vistos.add(e.id); return e; });
-    const ds = [], des = e => `${e.s}×${e.r}${e.kg != null ? ', ' + kgTxt(e, e.kg) : ''}${e.nota ? ', nota: ' + e.nota : ''}`;
+    const ds = [], des = e => `${e.s}×${e.r}${e.kg != null ? ', ' + kgTxt(e, e.kg) : ''}${e.d ? ', descanso: ' + e.d : ''}${e.nota ? ', nota: ' + e.nota : ''}`;
     for (const e of out[k]) { const a = p.ej.find(x => x.id === e.id); if (!a) ds.push(`Nuevo: ${e.n} (${des(e)})`); else { if (a.n !== e.n) ds.push(`${a.n} pasa a llamarse ${e.n}`); if (des(a) !== des(e) || medida(a) !== medida(e)) ds.push(`${e.n}: de ${des(a)} a ${des(e)}`); } }
     for (const a of p.ej) if (!vistos.has(a.id)) ds.push(`Fuera: ${a.n}`);
     if (!ds.length && p.ej.some((a, i) => a.id !== out[k][i].id)) ds.push('Cambia el orden');
@@ -680,6 +684,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'pMin' || t.id === 'pMax') { const a = num($('pMin').value), b = num($('pMax').value); if (a > 0 && b > a) S.cfg.peso = {min: a, max: b}; else if (a == null && b == null) delete S.cfg.peso; guardar(); return; }
   if (d.tec) { if (t.value.trim() === tecBase(defDe(d.tec)).trim()) delete S.tec[d.tec]; else S.tec[d.tec] = t.value; guardar(); return; }
   if (t.id === 'gN' && hoja.id) { const g = S.gyms.find(q => q.id === hoja.id); if (g && t.value.trim()) g.n = t.value.trim(); guardar(); return; }
+  if (d.desc) { ejsDe(sel)[+d.desc].x.d = t.value; guardar(); return; }
   if (d.ed) {
     const x = ejsDe(sel)[hoja.i].x, k = d.ed, v = t.value;
     if (k === 'n') { if (v.trim()) x.n = v; } else if (k === 's') x.s = Math.min(20, Math.max(1, parseInt(v) || 1)); else if (k === 'ap') { x.ap = t.checked; $('calw').hidden = !t.checked; }
@@ -691,7 +696,8 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.id === 'hecho') { sesion(sel).hecho = t.checked; guardar(); pinta(); }
+  if (t.dataset.desc || t.dataset.ed === 'd') { const x = ejsDe(sel)[+(t.dataset.desc ?? hoja.i)].x; t.value = x.d = descanso(t.value); if (!x.d) delete x.d; guardar(); }
+  else if (t.id === 'hecho') { sesion(sel).hecho = t.checked; guardar(); pinta(); }
   else if (t.id === 'gymSel') { const hecho = tab === 'entreno' && hayTrabajo(S.ses[sel]); if (hecho) S.ses[sel].gym = t.value; if (!hecho || sel >= hoy) S.cfg.gym = t.value; guardar(); pinta(); }
   else if (t.id === 'exSel') { exSel = t.value; graficas(); }
   else if (t.dataset.food) { const m = S.comido[sel] ||= {}; if (t.checked) m[t.dataset.food] = 1; else delete m[t.dataset.food]; guardar(); pinta(); }

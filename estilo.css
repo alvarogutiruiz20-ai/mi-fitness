@@ -56,6 +56,7 @@ main{max-width:760px;margin:0 auto;padding:18px 16px}
 .tec{display:grid;gap:4px}.tec p{max-width:60ch;padding:8px 10px;margin-inline:-10px;border-radius:10px}.tec .act{background:var(--card);box-shadow:inset 3px 0 0 var(--blue)}
 .vid{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.vid canvas{display:block;width:100%;aspect-ratio:320/264;border-radius:14px;background:#e8edf6}.vid .seg button{padding:4px 0;font-size:14px}.vid [aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
 .meta{color:var(--mut);font-size:14px;margin:4px 0 8px}.meta i{font-style:normal;color:var(--ink)}
+.desc{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;margin:0 0 10px}.desc input{flex:1;min-width:0;height:44px}
 .pill{display:inline-block;background:var(--yel);color:var(--yelink);font:700 13px Inter,sans-serif;padding:2px 8px;border-radius:99px;vertical-align:middle}
 .pill.gr{background:var(--card);color:var(--ink)}
 .sug{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--yel);color:var(--yelink);border-radius:10px;padding:8px 8px 8px 12px;font-size:14px;margin-bottom:8px}
