@@ -170,7 +170,7 @@ function pinta(cx, W, H, T, t) {
   return J;
 }
 
-window.ANIM = {EJ: {}, Q, COL, pad, pata, disco, placa, torre, dir, punto: mas, linea: (a, b, w, c = COL.hierro2) => linea(a, b, w, c), guion, pinta, lado, frente,
+window.ANIM = {EJ: {}, Q, COL, camiseta(c, f) { COL.cam = c; COL.camF = f; }, pad, pata, disco, placa, torre, dir, punto: mas, linea: (a, b, w, c = COL.hierro2) => linea(a, b, w, c), guion, pinta, lado, frente,
   /* Reproduce en un canvas. alCambiar(parte) avisa de qué consejo se está viendo. */
   reproductor(cv, clave, alCambiar) {
     const G4 = guion(this.EJ[clave]), cx = cv.getContext('2d'); let parte = 0, i = 0, t = 0, vel = 1, fija = false, on = false, id = 0, ant = 0, ancho = 0;

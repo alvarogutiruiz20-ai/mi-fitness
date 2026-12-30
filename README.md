@@ -15,6 +15,10 @@ App de entrenos, dieta y progreso para el móvil. Funciona sin conexión, sin cu
 - **Android (Chrome):** menú de tres puntos → Añadir a pantalla de inicio → Instalar.
 - **iPhone (Safari):** Compartir → Añadir a pantalla de inicio. Ábrela desde el icono y carga los datos ahí.
 
+## Colores
+
+Cada gym puede tener los suyos: **Ajustes → Mis gyms → Editar → Colores de la app**. Se definen en `TEMAS` (`app.js`) y en `estilo.css`.
+
 ## Cambiar algo
 
 No hay nada que compilar. `app.js` es la app, `tecnica.js` los consejos de cada ejercicio, `ejercicios.js` sus animaciones, `anim.js` quien las dibuja, `estilo.css` el aspecto y `sw.js` lo que la hace funcionar sin conexión.

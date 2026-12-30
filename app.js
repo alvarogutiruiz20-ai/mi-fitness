@@ -3,6 +3,13 @@
 {
 const CLAVE = 'fitness.v1';
 const PREVIA = !!window.VISTA_PREVIA;
+const MOVIL = window.Movil || null; /* puente con Android cuando la app va dentro de una APK */
+/* Colores por gym: nombre, barra del móvil, iconos oscuros en la barra, sombra y color de la camiseta del muñeco. El resto, en estilo.css */
+const TEMAS = {rojo: ['Rojo', '#d7262e', false, '#a81b22'], turquesa: ['Turquesa y negro', '#01bcb5', true, '#018f8a'], negro: ['Negro y amarillo', '#0d0d0d', false, '#c9a11d', '#f2cb3c']};
+function tema(t) {
+  const [, c, osc, f, cam = c] = TEMAS[t] || TEMAS.rojo, k = TEMAS[t] ? t : 'rojo', d = document.documentElement; if (d.dataset.tema === k) return;
+  d.dataset.tema = k; document.querySelector('meta[name=theme-color]')?.setAttribute('content', c); window.ANIM?.camiseta(cam, f); try { MOVIL?.barra(c, osc); } catch (e) {}
+}
 
 /* ---------- utilidades ---------- */
 const $ = i => document.getElementById(i);
@@ -85,12 +92,13 @@ function limpia(o) {
   if (!Object.values(S.plan).some(p => p.off)) S.plan.off = {n: 'Descanso', t: 'Descanso', off: true};
   const off = Object.keys(S.plan).find(k => S.plan[k].off);
   S.semana = Array.from({length: 7}, (_, i) => S.plan[ARR(o.semana)[i]] ? o.semana[i] : off);
-  S.gyms = ARR(o.gyms).filter(g => g && ID(g.id)).map(g => ({id: g.id, n: TXT(g.n, 40) || 'Gym'}));
+  S.gyms = ARR(o.gyms).filter(g => g && ID(g.id)).map(g => ({id: g.id, n: TXT(g.n, 40) || 'Gym', ...(TEMAS[g.tema] ? {tema: g.tema} : {})}));
   if (!S.gyms.length) S.gyms = [{id: 'gym', n: 'Mi gym'}];
   const c = OBJ(o.cfg), p = OBJ(c.peso);
   S.cfg = {gym: S.gyms.some(g => g.id === c.gym) ? c.gym : S.gyms[0].id, perfil: TXT(c.perfil, 8000), copia: num(c.copia), inicio: num(c.inicio) || Date.now()};
   if (num(p.min) != null && num(p.max) != null) S.cfg.peso = {min: num(p.min), max: num(p.max)};
   if (FE(c.arrozAt)) S.cfg.arrozAt = c.arrozAt;
+  if (c.ajuste) S.cfg.ajuste = num(c.ajuste);
   const d = OBJ(o.dieta), es = OBJ(d.escalera), ca = OBJ(d.cambios);
   S.dieta = {comidas: limpiaComidas(d.comidas), finde: !!d.finde, notas: ARR(d.notas).map(x => TXT(x)), cambios: {
     carbo: ARR(ca.carbo).filter(x => num(x?.x)).map(x => ({n: TXT(x.n, 60), x: num(x.x)})), prote: ARR(ca.prote).map(x => TXT(x))}};
@@ -113,12 +121,12 @@ function limpia(o) {
 }
 
 let S = null, hoy = ymd(new Date()), sel = hoy, tab = 'entreno', dietaTodo = false, cocido = '', exSel = '', falloGuardar = false, dañado = null;
-try { const t = localStorage.getItem(CLAVE); if (t) { try { S = limpia(JSON.parse(t)); } catch (e) { dañado = t; } } } catch (e) { falloGuardar = true; }
+try { const t = localStorage.getItem(CLAVE) || MOVIL?.lee(); if (t) { try { S = limpia(JSON.parse(t)); } catch (e) { dañado = t; } } } catch (e) { falloGuardar = true; }
 if (!S && window.DATOS_PREVIA) S = limpia(window.DATOS_PREVIA);
 
 let pedido = false;
 function guardar() {
-  try { localStorage.setItem(CLAVE, JSON.stringify(S)); falloGuardar = false; }
+  try { const t = JSON.stringify(S); localStorage.setItem(CLAVE, t); falloGuardar = false; MOVIL?.espejo(t); }
   catch (e) { if (!falloGuardar) toast('No se ha podido guardar en este móvil. Haz una copia de seguridad.'); falloGuardar = true; }
   if (!pedido) { pedido = true; navigator.storage?.persist?.().catch(() => {}); }
 }
@@ -279,6 +287,7 @@ function pinta() {
   if (act && act !== document.activeElement?.id && !$('dlg').open) $(act)?.focus({preventScroll: true});
 }
 function cabecera() {
+  tema(S.gyms.find(g => g.id === (tab === 'entreno' ? gymDe(sel) : S.cfg.gym))?.tema);
   let h = `<div class="top"><h1>Mi fitness</h1><select id="gymSel" aria-label="Gym">${S.gyms.map(g => `<option value="${esc(g.id)}"${g.id === (tab === 'entreno' ? gymDe(sel) : S.cfg.gym) ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}</select></div>`;
   if (tab === 'entreno' || tab === 'dieta') h += '<div class="week">' + Array.from({length: 7}, (_, i) => {
     const f = mas(lunes(sel), i), d = fechaDe(f).getDay(), p = S.plan[diaDe(f)];
@@ -287,6 +296,13 @@ function cabecera() {
 }
 function bienvenida() {
   $('cab').innerHTML = '<div class="top"><h1>Mi fitness</h1></div>';
+  if (window.INICIAL && !dañado) {
+    $('v').innerHTML = `<h2>Trae tus entrenos</h2><p style="margin:8px 0 12px">Para no perder lo que ya tienes apuntado:</p>
+    <ol style="margin:0 0 16px;padding-left:22px;display:grid;gap:6px"><li>Abre la app anterior y entra en <b>Ajustes</b>.</li><li>Toca <b>Hacer copia</b> y guarda el archivo en el móvil.</li><li>Vuelve aquí, toca <b>Traer mis datos</b> y elige ese archivo.</li></ol>
+    <div class="row ig"><button class="pri" data-a="restaurar">Traer mis datos</button><button data-a="inicial">Empezar sin historial</button></div>
+    <p class="mut peq" style="margin-top:12px">En los dos casos ya vienen dentro la rutina, la dieta, los consejos y los vídeos.</p>`;
+    return;
+  }
   $('v').innerHTML = `<h2>${dañado ? 'No puedo leer tus datos' : 'Empieza con tus datos'}</h2>
   <p style="margin:8px 0 16px">${dañado ? 'Lo guardado en este móvil está dañado. Restaura tu última copia.' : 'Carga el archivo con tu rutina, tu dieta y tu historial. Se queda en este móvil y no se envía a ningún sitio.'}</p>
   <div class="row ig"><button class="pri" data-a="restaurar">Cargar mis datos</button>${dañado ? '<button data-a="bajaDañado">Descargar lo dañado</button>' : '<button data-a="ejemplo">Probar con un ejemplo</button>'}</div>
@@ -424,7 +440,7 @@ function vAjustes() {
   <div class="bloque"><h3>Técnica de los ejercicios</h3><p>Lo que sale al tocar «?» en cada ejercicio. Puedes cambiarlo o escribir el tuyo.</p><button data-a="tecLista">Ver y editar consejos</button></div>
   <div class="bloque"><h3>Rango de peso</h3><p>Si tu media semanal se sale, la pestaña Dieta te avisa.</p><div class="g2"><input id="pMin" inputmode="decimal" placeholder="Mínimo (kg)" aria-label="Peso mínimo" value="${b.min == null ? '' : n2(b.min)}"><input id="pMax" inputmode="decimal" placeholder="Máximo (kg)" aria-label="Peso máximo" value="${b.max == null ? '' : n2(b.max)}"></div></div>
   <div class="bloque"><h3>Objetivos y reglas</h3><p>Se incluye en el resumen para que la IA te conozca.</p><textarea id="perfil" rows="8" aria-label="Objetivos y reglas">${esc(S.cfg.perfil)}</textarea></div>
-  <p class="mut peq" style="margin-top:24px">Tus datos están solo en este móvil. Si borras los datos del navegador o desinstalas la app, se pierden.</p>`;
+  <p class="mut peq" style="margin-top:24px">Tus datos están solo en este móvil. ${MOVIL ? 'Si desinstalas la app, se pierden' : 'Si borras los datos del navegador o desinstalas la app, se pierden'}.</p>`;
 }
 
 /* ---------- ventanas ---------- */
@@ -476,7 +492,7 @@ function hGym(id) {
   const g = S.gyms.find(q => q.id === id); hoja = {t: 'gym', id};
   const subs = Object.values(S.plan).flatMap(p => (p.ej || []).filter(e => e.sub?.[id]).map(e => ({e, x: e.sub[id]})));
   if (!g) { abre('Nuevo gym', '<label>Nombre<input id="gN" autocomplete="off"></label><button class="pri" data-a="gymMas">Añadir</button>'); $('gN').focus(); return; }
-  edita('Editar gym', `<label>Nombre<input id="gN" value="${esc(g.n)}"></label>${subs.length ? `<b>Ejercicios que cambian aquí</b><div class="list">${subs.map(({e, x}) => `<div><span>${esc(x.n)}<small>en vez de ${esc(e.n)}</small></span><button data-a="subNo" data-v="${esc(e.id)}">Quitar</button></div>`).join('')}</div>` : `<p class="mut">Para poner un sustituto, elige este gym y toca «Cambiar» en el ejercicio.</p>`}${S.gyms.length > 1 ? '<button data-a="gymNo">Borrar este gym</button>' : ''}`);
+  edita('Editar gym', `<label>Nombre<input id="gN" value="${esc(g.n)}"></label><label>Colores de la app<select id="gT">${Object.entries(TEMAS).map(([k, [n]]) => `<option value="${k}"${k === (g.tema || 'rojo') ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${subs.length ? `<b>Ejercicios que cambian aquí</b><div class="list">${subs.map(({e, x}) => `<div><span>${esc(x.n)}<small>en vez de ${esc(e.n)}</small></span><button data-a="subNo" data-v="${esc(e.id)}">Quitar</button></div>`).join('')}</div>` : `<p class="mut">Para poner un sustituto, elige este gym y toca «Cambiar» en el ejercicio.</p>`}${S.gyms.length > 1 ? '<button data-a="gymNo">Borrar este gym</button>' : ''}`);
 }
 
 const conPlan = () => { const m = new Map(); for (const p of Object.values(S.plan)) for (const e of p.ej || []) for (const x of [e, ...Object.values(e.sub || {})]) if (!m.has(x.id)) m.set(x.id, x); for (const [id, x] of todos()) if (!m.has(id)) m.set(id, x); return [...m.values()]; };
@@ -547,10 +563,13 @@ function leeCambios(t) {
   return {out, dif};
 }
 async function copiar(t, id) {
+  if (MOVIL) { MOVIL.copia(t); return true; }
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = $(id); if (a) { a.focus(); a.select(); try { return document.execCommand('copy'); } catch (e2) {} } return false; }
 }
-function bajar(nombre, txt, tipo = 'application/json') { const u = URL.createObjectURL(new Blob([txt], {type: tipo})), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+function bajar(nombre, txt, tipo = 'application/json') { if (MOVIL) { MOVIL.guarda(nombre, tipo, txt); return; } const u = URL.createObjectURL(new Blob([txt], {type: tipo})), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+let guardado = null; window.alGuardar = ok => { guardado?.(ok); guardado = null; };
 async function entregar(nombre, txt, tipo) {
+  if (MOVIL) { guardado?.(false); return new Promise(f => { guardado = f; MOVIL.guarda(nombre, tipo, txt); }); }
   const f = new File([txt], nombre, {type: tipo});
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   bajar(nombre, txt, tipo); return true;
@@ -566,6 +585,9 @@ function verCopia(t) {
   } catch (e) { er.textContent = e.message; er.hidden = false; }
 }
 
+/* Cambios que trae la APK de cada persona (window.AJUSTE). Se aplican una sola vez sobre sus datos. */
+function conAjuste(n) { const a = window.AJUSTE; if (!a || n.cfg.ajuste >= a.v) return n; const o = clon(n); a.haz(o); o.cfg.ajuste = a.v; return limpia(o); }
+
 /* ---------- air bike ---------- */
 let bici = null, biciN = 8, ac = null;
 function pita(f, ms) { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.value = .2; o.start(); o.stop(ac.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate?.(200); } catch (e) {} }
@@ -578,8 +600,8 @@ function biciTic() {
   if (s >= bici.n * 60) { const {f, n} = bici; biciPara(); sesion(f).bike = n; guardar(); pita(660, 600); pinta(); return; }
   const fase = Math.floor(s / 60) * 2 + (s % 60 >= 20); if (fase !== bici.fase) { bici.fase = fase; pita(fase % 2 ? 520 : 990, 250); } biciPinta();
 }
-function biciPara() { clearInterval(bici.id); bici.wl?.release().catch(() => {}); bici = null; }
-async function pantalla() { try { const w = await navigator.wakeLock?.request('screen'); if (bici) bici.wl = w; else w?.release(); } catch (e) {} }
+function biciPara() { clearInterval(bici.id); try { MOVIL?.despierta(false); } catch (e) {} bici.wl?.release().catch(() => {}); bici = null; }
+async function pantalla() { if (MOVIL) { MOVIL.despierta(!!bici); return; } try { const w = await navigator.wakeLock?.request('screen'); if (bici) bici.wl = w; else w?.release(); } catch (e) {} }
 
 /* ---------- acciones ---------- */
 function ponSet(id, i, k, v) {
@@ -663,7 +685,8 @@ const A = {
   async copiaArch() { if (await entregar(`copia-fitness-${hoy}.json`, textoCopia(), 'application/json')) { $('dlg').close(); copiaHecha(); toast('Copia creada. Comprueba que se ha guardado.'); } },
   async copiaTxt(b) { const v = await copiar($('cTxt').value, 'cTxt'); b.textContent = v ? 'Copiado' : 'No se pudo: selecciona el texto y cópialo'; if (v) copiaHecha(); },
   restaurar() { hRestaurar(); }, rLeer() { verCopia($('rTxt').value); },
-  rSi() { const n = hoja.n; $('dlg').close(); tab = 'entreno'; sel = hoy; if (S) accion('Datos restaurados', () => { S = n; }); else { S = n; dañado = null; guardar(); pinta(); } },
+  inicial() { S = conAjuste(limpia(window.INICIAL)); dañado = null; guardar(); pinta(); },
+  rSi() { const n = conAjuste(hoja.n); $('dlg').close(); tab = 'entreno'; sel = hoy; if (S) accion('Datos restaurados', () => { S = n; }); else { S = n; dañado = null; guardar(); pinta(); } },
   ejemplo() { S = limpia(EJEMPLO()); guardar(); pinta(); },
   bajaDañado() { bajar('datos-dañados.txt', dañado, 'text/plain'); }
 };
@@ -700,6 +723,7 @@ document.addEventListener('change', ev => {
   if (t.dataset.desc || t.dataset.ed === 'd') { const x = ejsDe(sel)[+(t.dataset.desc ?? hoja.i)].x; t.value = x.d = descanso(t.value); if (!x.d) delete x.d; guardar(); }
   else if (t.id === 'hecho') { sesion(sel).hecho = t.checked; guardar(); pinta(); }
   else if (t.id === 'gymSel') { const hecho = tab === 'entreno' && hayTrabajo(S.ses[sel]); if (hecho) S.ses[sel].gym = t.value; if (!hecho || sel >= hoy) S.cfg.gym = t.value; guardar(); pinta(); }
+  else if (t.id === 'gT') { const g = S.gyms.find(q => q.id === hoja.id); if (g) { g.tema = t.value; guardar(); cabecera(); } }
   else if (t.id === 'exSel') { exSel = t.value; graficas(); }
   else if (t.dataset.food) { const m = S.comido[sel] ||= {}; if (t.checked) m[t.dataset.food] = 1; else delete m[t.dataset.food]; guardar(); pinta(); }
   else if (t.dataset.sem) { ponDia(t.dataset.sem, t.value); guardar(); hSemana(); }
@@ -713,6 +737,10 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('storage', ev => { if (ev.key === CLAVE && ev.newValue) { try { S = limpia(JSON.parse(ev.newValue)); if (!$('dlg').open) pinta(); } catch (e) {} } });
 let ancho = innerWidth; addEventListener('resize', () => { if (innerWidth !== ancho) { ancho = innerWidth; graficas(); } });
 
+/* Botón Atrás de Android: cierra la ventana abierta o vuelve a Entreno. Devuelve false si toca salir. */
+window.atras = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (S && tab !== 'entreno') { tab = 'entreno'; pinta(); scrollTo(0, 0); return true; } return false; };
+
+if (S && window.AJUSTE) { const n = conAjuste(S); if (n !== S) { S = n; guardar(); } }
 pinta();
-if (!PREVIA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!PREVIA && !MOVIL && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
