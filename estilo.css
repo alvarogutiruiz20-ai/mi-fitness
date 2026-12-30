@@ -146,5 +146,5 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 #toast button{background:none;color:light-dark(#ffcc00,#8a1017)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .bloque,.sb,.aviso,.list,.ops,.sets,.sb label:not(.chk){grid-template-columns:minmax(0,1fr)}
-.sug button,.dayhead>button{flex:none}.sug span{flex:1}
+.sug button,.dayhead>button,.sh>button,#toast button{flex:none}.sug span{flex:1}
 .set.cab>span{font:600 13px Inter,sans-serif}

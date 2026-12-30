@@ -1,6 +1,6 @@
 // Guarda la app en el móvil para que funcione sin conexión.
 // Si cambias cualquier archivo, sube este número o los móviles seguirán con la versión anterior.
-const VERSION = 'fitness-5';
+const VERSION = 'fitness-6';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'tecnica.js', 'anim.js', 'ejercicios.js', 'estilo.css', 'manifest.webmanifest',
   'oswald.woff2', 'inter.woff2', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 

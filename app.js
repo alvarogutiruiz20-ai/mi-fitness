@@ -194,7 +194,7 @@ const ALT = [
   [/pallof|antirrot|landmine/, ['Pallof press|kg|10-12 por lado', 'Pallof press con goma||10-12 por lado', 'Plancha lateral|seg|30-40 por lado', 'Bird dog||10-12 por lado']],
   [/dragon|rueda|crunch|l-?sit|abdom|plancha|elevacion(es)? de piernas/, ['Rueda abdominal||8-12', 'Crunch en polea|kg|10-12', 'Elevación de piernas colgado||8-12', 'Dead bug||10-12 por lado', 'Plancha|seg|30-45']],
   [/ext\w* (de )?cuadriceps/, ['Prensa a una pierna|kg|10-12', 'Sentadilla goblet con talones elevados|kg|10-12', 'Extensión de cuádriceps a dos piernas|kg|10-12', 'Sentadilla isométrica en pared|seg|30-45']],
-  [/sentadilla|prensa|hack/, ['Sentadilla goblet|kg|8-10', 'Sentadilla en multipower|kg|6-8', 'Sentadilla hack en máquina|kg|8-10', 'Prensa a una pierna|kg|8-10']],
+  [/sentadilla|prensa|hack/, ['Sentadilla con cinturón en máquina|kg|8-10', 'Sentadilla búlgara con mancuernas|kg|8-10 por pierna|14|Apunta lo que pesa cada mancuerna', 'Sentadilla goblet|kg|8-10', 'Sentadilla en multipower|kg|6-8', 'Sentadilla hack en máquina|kg|8-10', 'Prensa a una pierna|kg|8-10']],
   [/femoral|muerto|rumano|hiperext/, ['Peso muerto rumano con mancuernas|kg|8-10', 'Curl femoral tumbado|kg|10-12', 'Curl femoral sentado|kg|10-12', 'Hiperextensiones||10-12']],
   [/dominada|jalon/, ['Jalón al pecho|kg|8-10', 'Jalón con agarre neutro|kg|8-10', 'Dominada sin lastre||6-10', 'Dominada asistida||6-10']],
   [/face ?pull|pajaro|posterior/, ['Pájaros con mancuernas|kg|12-15', 'Face pull en polea|kg|12-15', 'Pájaros en máquina|kg|12-15', 'Face pull con goma||15-20']],
@@ -207,16 +207,17 @@ const ALT = [
   [/antebrazo/, ['Curl de antebrazo con barra|kg|15-20', 'Paseo del granjero|seg|30-40', 'Colgarse de la barra|seg|30-40']],
   [/curl|biceps|predicador/, ['Curl con mancuernas|kg|8-12', 'Curl martillo|kg|8-12', 'Curl en polea|kg|10-12', 'Curl con barra Z|kg|8-10']]
 ];
-function creaAlt(n, base, u = base.u, r = base.r) {
+function creaAlt(n, base, u = base.u, r = base.r, kg = null, nota = '') {
   const ya = [...todos().values()].find(e => norm(e.n) === norm(n));
-  const o = {id: ya?.id || slug(n), n, s: base.s, r, kg: ya?.kg ?? null, u: u === 'seg' ? null : u};
+  const o = {id: ya?.id || slug(n), n, s: base.s, r, kg: ya?.kg ?? kg, u: u === 'seg' ? null : u};
   if (u === 'seg' || (u === base.u && base.rep === 'seg')) o.rep = 'seg';
+  if (nota) o.nota = nota;
   if (ya) { if (ya.nota) o.nota = ya.nota; if (ya.inc) o.inc = ya.inc; }
   return o;
 }
 function alternativas(base, usados) {
   const g = ALT.find(([re]) => re.test(norm(base.n))); if (!g) return [];
-  return g[1].map(t => { const [n, u, r] = t.split('|'); return creaAlt(n, base, u || null, r); }).filter(a => !usados.includes(a.id) && norm(a.n) !== norm(base.n)).slice(0, 4);
+  return g[1].map(t => { const [n, u, r, kg, nota] = t.split('|'); return creaAlt(n, base, u || null, r, num(kg), nota); }).filter(a => !usados.includes(a.id) && norm(a.n) !== norm(base.n)).slice(0, 6);
 }
 
 /* Consejo de técnica: el que haya escrito la persona o, si no, el de tecnica.js */
@@ -443,7 +444,7 @@ function cambiarPinta() {
   const o = ejsDe(sel)[hoja.i], p = S.plan[diaDe(sel)], us = ejsDe(sel).map(q => q.x.id).concat(p.ej.map(e => e.id)), g = nomGym(gymDe(sel));
   hoja.alts = alternativas(o.e, us.filter(id => id !== o.e.id)).filter(a => a.id !== o.x.id);
   $('dlgT').textContent = 'Cambiar ' + o.x.n;
-  $('sb').innerHTML = (p.casa ? '' : `<div class="seg"><button data-a="alcance" data-v="" aria-pressed="${!hoja.siempre}">Solo este día</button><button data-a="alcance" data-v="1" aria-pressed="${hoja.siempre}">No lo hay en ${esc(g)}</button></div><p class="peq mut">${hoja.siempre ? `Saldrá el sustituto siempre que elijas ${esc(g)}.` : 'Tu rutina no cambia.'}</p>`) +
+  $('sb').innerHTML = (p.casa ? '' : `<div class="seg"><button data-a="alcance" data-v="" aria-pressed="${!hoja.siempre}">Solo este día</button><button data-a="alcance" data-v="1" aria-pressed="${hoja.siempre}">Siempre en ${esc(g)}</button></div><p class="peq mut">${hoja.siempre ? `Saldrá el sustituto siempre que elijas ${esc(g)}.` : 'Tu rutina no cambia.'}</p>`) +
     `<div class="ops">${o.tipo ? `<button class="pri" data-a="pon" data-v="base">Volver a ${esc(o.e.n)}</button>` : ''}${hoja.alts.map((a, j) => `<button data-a="pon" data-v="${j}">${esc(a.n)}</button>`).join('')}</div>
     <label>Otro ejercicio<input id="otro" autocomplete="off" placeholder="Escribe el nombre"></label><button data-a="pon" data-v="otro">Usar este</button><p class="err" id="err" hidden></p>`;
 }

@@ -142,6 +142,26 @@ EJ.multipower = {eq: [[[0, () => A.linea([144, -10], [144, 200], 5)]], 'barraEsp
   A: {h: [150, 117], t: 3, b: [-25, 178], p: [168, 194]}, B: {h: [136, 159], t: 19, b: [-25, 180], p: [168, 194]},
   col: [['Pies un poco adelantados', 'pie'], huella('Puntas unos 15º hacia fuera', 15)], com: [['Espalda firme', 'lum'], ['Empuja con todo el pie', 'pie']], exp: [['Baja en 3 segundos', 'cad'], ['Sin rebotar abajo', 'cad']],
   mal: [['Rodillas hacia dentro', 'rod', {}, {r: [11, 164]}, {v: 'f', eq: ['fBarra'], A: fS, B: fSb}], ['Talones levantados', 'tob', {}, {p: [168, 186], fp: 28}]]};
+const bancoBajo = [[0, () => { A.pad([78, 172], [114, 172]); A.pata(84, 176); A.pata(108, 176); }]], atras = {p2: [100, 163], fp2: 180};
+EJ.bulgara = {eq: [bancoBajo, 'pesas'], exc: 'ida', T: [3, 1, 1.4],
+  A: {h: [160, 122], t: 4, b: [2, 5], p: [188, 194], ...atras}, B: {h: [150, 159], t: 14, b: [2, 5], p: [188, 194], ...atras},
+  col: [['Empeine apoyado en un banco bajo', 'tob2'], ['Paso no muy largo', 'pie'], ['Una mancuerna en cada mano', 'man']],
+  com: [['Baja recto hacia el suelo', 'cad'], ['Rodilla hacia la punta del pie', 'rod'], ['Empuja con el pie de delante', 'pie']],
+  exp: [['Baja en 3 segundos', 'cad'], ['Para 1 segundo abajo', 'cad']],
+  mal: [['Paso muy largo: tira de la ingle', 'cad', {h: [162, 138], p: [214, 194]}, {h: [160, 162], p: [214, 194], t: 6}], ['Caer hacia delante', 'pecho', {}, {t: 52, c: 8, h: [146, 156]}], ['Empujar con la pierna de atrás', 'rod2', {h: [146, 128]}, {h: [138, 158]}]]};
+/* Sentadilla con cinturón: el peso cuelga de la cadera y sube por el cable cuando te levantas */
+const anilla = J => { const d = [150 - J.cad[0], 203 - J.cad[1]], l = Math.hypot(...d); return A.punto(J.cad, [d[0] / l, d[1] / l], 26); };
+const maqCint = [[0, J => { const y = 172 - (161 - J.cad[1]) * .9; A.linea([282, 200], [282, 60], 5); A.linea([258, 200], [258, 60], 5); A.linea([256, 58], [284, 58], 6); A.linea([270, 60], [270, y], 1.6, A.COL.cable); for (let i = 0; i < 4; i++) A.linea([261, y + i * 7], [279, y + i * 7], 5.4, A.COL.hierro); A.linea([212, 200], [212, 106], 5); A.linea([212, 107], [190, 107], 4); }],
+  [1, J => { A.disco([150, 205], 6, A.COL.hierro); A.disco([150, 205], 2, '#cfd5e2'); }],
+  [2, J => { const a = A.punto(J.cad, J.u, 3), n = anilla(J); A.linea(n, [150, 203], 2.6, A.COL.cable); A.linea(A.punto(a, J.fr, -10), A.punto(a, J.fr, 10), 7, '#8a6b45'); A.linea(A.punto(a, J.fr, 9), n, 2.6, '#8a6b45'); A.linea(A.punto(a, J.fr, -9), n, 2.6, '#8a6b45'); }]];
+const fCint = [[0, () => { for (const x of [126, 194]) A.linea([x, 200], [x, 106], 4); }], [2, J => { const [x, y] = J.cad, b = Math.min(y + 26, 194); A.linea([x - 15, y - 3], [x + 15, y - 3], 7, '#8a6b45'); for (const z of [-13, 13]) A.linea([x + z, y], [x, b], 2.6, '#8a6b45'); A.linea([x, b], [x, 202], 2.6, A.COL.cable); A.disco([x, 204], 6, A.COL.hierro); }]];
+const fcA = {...fS, m: [34, 108], e: [36, 92]}, fcB = {...fSb, m: [34, 108], e: [38, 126]}, frenteC = {v: 'f', eq: [fCint], A: fcA, B: fcB};
+EJ.cinturon = {eq: [maqCint], exc: 'ida', T: [3, 1, 1.4],
+  A: {h: [152, 115.5], t: 3, m: [190, 104], p: [156, 194]}, B: {h: [136, 160], t: 20, m: [190, 104], p: [156, 194]},
+  col: [['Cinturón en los huesos de la cadera', 'cad'], ['Enganche centrado entre los pies', [160, 200], frenteC], huella('Puntas unos 15º hacia fuera', 15)],
+  com: [['Pecho alto, espalda firme', 'pecho'], ['Manos solo para el equilibrio', 'man'], ['Rodillas hacia la punta del pie', 'rod', frenteC], ['Sube empujando con todo el pie', 'pie']],
+  exp: [['Baja en 3 segundos', 'cad'], ['Para 1 segundo abajo', 'cad']],
+  mal: [['Tirar con los brazos', 'man', {}, {h: [127, 154], t: 8}], ['Rodillas hacia dentro', 'rod', {}, {r: [11, 164]}, frenteC], ['Redondear la lumbar abajo', 'lum', {}, {t: 40, c: 12, cb: 20}]]};
 const trineo = [[0, J => { const a = A.punto(J.cad, J.fr, -15); A.linea([88, 40], [186, 180], 5); A.pad(A.punto(a, J.u, -4), A.punto(a, J.u, 62)); A.pad([190, 204], [222, 184]); }]];
 EJ.hack = {eq: [trineo], exc: 'ida', T: [3, 0, 1.4], A: {h: [150, 126], t: -35, m: [150, 92], p: [200, 184], fp: -32}, B: {h: [169, 153], t: -35, m: [169, 119], p: [200, 184], fp: -32},
   col: [['Espalda y cadera pegadas', 'cad'], ['Pies a la anchura de los hombros', 'pie']], com: [['Baja controlando', 'cad'], ['Sube sin bloquear la rodilla de golpe', 'rod']], exp: [['Baja en 3 segundos', 'cad'], ['Tan hondo como puedas', 'cad']],
