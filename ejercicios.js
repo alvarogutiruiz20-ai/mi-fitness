@@ -289,10 +289,10 @@ EJ.militar1 = {eq: [[poste(192)], 'pesas1', [agarrado]], exc: 'vuelta', T: [1.4,
   col: [['Mancuerna a la altura del hombro', 'man'], ['La otra mano, en la torre', 'man2'], ['Glúteos y abdomen firmes', 'lum']], com: [['Empuja hacia arriba', 'man'], ['Baja hasta la oreja', 'man']],
   exp: [['Baja en 2-3 segundos', 'man'], ['Antebrazo siempre vertical', 'cod']],
   mal: [['Arquear la lumbar', 'lum', {c: -11, t: -10, h: [158, 116]}], ['Impulso con las piernas', 'rod', {h: [146, 130]}, {}, {rap: 1}]]};
-const rpP = {h: [118, 138], t: 55, p: [66, 190], fp: 50, cb: -10, m2: [166, 152]};
-EJ.remopolea = {eq: ['bancoPecho', multi(204), 'agarre'], exc: 'vuelta', T: [1.3, 1, 3], A: {...rpP, m: [196, 141]}, B: {...rpP, m: [147, 131]},
-  col: [['Asa enganchada a la polea baja', polB(204)], ['Banco inclinado, mirando a la máquina', 'lum'], ['Pecho pegado', 'pecho'], ['La otra mano, en el banco', 'man2']], com: [['Codo hacia la cadera', 'cod'], ['Vuelve despacio', 'man']],
-  exp: [['Aprieta la espalda 1 segundo', 'hom'], ['Al volver, deja estirar el hombro', 'man']], mal: [['Despegar el pecho', 'pecho', {}, {t: 34, m: [142, 116]}], ['Girar el tronco', 'hom', {}, {t: 44, m: [138, 120]}]]};
+const rpP = {h: [130, 125], t: 45, cb: -12, p: [168, 194], p2: [116, 192], fp2: 12, m2: [156, 138]};
+EJ.remopolea = {eq: [multi(208), 'agarre'], exc: 'vuelta', T: [1.3, 1, 3], A: {...rpP, m: [195, 128]}, B: {...rpP, m: [147, 112]},
+  col: [['Asa enganchada a la polea baja', polB(208)], ['Un paso atrás y un pie adelantado', 'pie'], ['Tronco a unos 45º, espalda recta', 'lum'], ['La otra mano, en el muslo', 'man2']], com: [['Codo hacia la cadera', 'cod'], ['Vuelve despacio', 'man']],
+  exp: [['Aprieta la espalda 1 segundo', 'hom'], ['Al volver, deja estirar el hombro', 'man']], mal: [['Redondear la espalda', 'lum', {c: 12, cb: 22}, {c: 12, cb: 22}], ['Levantar o girar el tronco', 'hom', {}, {t: 14, m: [142, 104]}]]};
 const feX = 158, feP = {h: [145, 116], t: 10, m: [177, 98], p2: [140, 194]};
 const tobillera = [3, J => { const d = [J.rod[0] - J.tob[0], J.rod[1] - J.tob[1]], l = Math.hypot(...d), n = [-d[1] / l, d[0] / l], c = A.punto(J.tob, [d[0] / l, d[1] / l], 4); A.linea(A.punto(c, n, 5), A.punto(c, n, -5), 5, A.COL.hierro); }];
 EJ.femoralcasa = {eq: [multi(feX, {movil: 'arriba', fin: 'tob'}), [tobillera]], exc: 'vuelta', T: [1.3, 1, 3], A: {...feP, g: [3, -4]}, B: {...feP, g: [3, -108], fp: 80},
