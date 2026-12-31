@@ -243,4 +243,54 @@ EJ.isometrica = {eq: [[[0, () => A.linea([116, 10], [116, 200], 9, A.COL.acol)]]
 const barraSuelo = [[1, J => { A.linea([296, 199], J.man, 5); }], [3, J => A.disco(A.punto(J.man, [-1, 0]), 6, A.COL.hierro)]];
 EJ.pressland = {eq: [barraSuelo], exc: 'vuelta', T: [1.4, 0, 3], A: {h: [148, 118], t: 8, m: [170, 84], p: [170, 194], p2: [124, 192], fp2: 20}, B: {h: [148, 118], t: 12, m: [192, 40], p: [170, 194], p2: [124, 192], fp2: 20},
   col: [['La barra a la altura del hombro', 'man'], ['Un pie algo adelantado', 'pie'], ['Abdomen firme', 'lum']], com: [['Empuja arriba y hacia delante', 'man'], ['Baja controlando', 'man']], exp: [['Estira bien el brazo', 'man'], ['El hombro acompaña', 'hom']], mal: [['Arquear la lumbar', 'lum', {}, {c: -11, t: -12, m: [180, 36], h: [156, 118]}]]};
+
+/* ---------- versiones para entrenar en casa ---------- */
+const poste = x => [0, () => { A.linea([x, 200], [x, 20], 5); A.linea([x - 14, 199], [x + 14, 199], 4); }], agarrado = [3, J => A.disco(J.man2, 4, A.COL.pielF)];
+const buP = {b: [2, 5], p: [188, 194], ...atras, m2: [200, 106]};
+EJ.bulgara1 = {...EJ.bulgara, eq: [bancoBajo, [poste(200)], 'pesas1', [agarrado]],
+  A: {h: [160, 122], t: 4, ...buP}, B: {h: [150, 159], t: 14, ...buP},
+  col: [['Empeine apoyado en el banco', 'tob2'], ['Mancuerna en una mano', 'man'], ['La otra mano, en la torre', 'man2']],
+  mal: [['Paso muy largo: tira de la ingle', 'cad', {h: [162, 138], p: [214, 194]}, {h: [160, 162], p: [214, 194], t: 6}], ['Caer hacia delante', 'pecho', {}, {t: 46, c: 8, h: [146, 156]}]]};
+EJ.excpolea = {eq: [polea(270, 186), 'agarre'], exc: 'ida', T: [5, 0, 1.2],
+  A: {...cuP, b: [4, 146], b2: [-6, 4]}, B: {...cuP, b: [0, 16], b2: [-6, 4]},
+  col: [['Frente a la polea baja', [270, 186]], ['Codo quieto junto al cuerpo', 'cod']], com: [['Baja solo con ese brazo', 'man'], ['Sube ayudándote con la otra mano', 'man', {A: {...cuP, b: [0, 16], m2: [176, 118]}, B: {...cuP, b: [4, 146], m2: [174, 82]}}]],
+  exp: [['Baja en 4-5 segundos', 'man'], ['Hasta estirar casi del todo', 'man']],
+  mal: [['Dejar caer el peso al final', 'man', {}, {}, {rap: 1}], ['Adelantar el codo', 'cod', {b: [42, 160]}, {b: [34, 44]}]]};
+const pr = {h: [0, 152], hw: 9, r: [14, 191], p: [16, 196], m: [2, 122], m2: [-1, 122], e: [21, 134], e2: [-21, 134]};
+const fPoleaB = [[0, () => A.torre(290, 184)], [2, J => A.linea([290, 184], J.man, 1.6, A.COL.cable)], [3, J => A.linea(A.punto(J.man, [-3, -5]), A.punto(J.man, [-3, 5]), 4, A.COL.hierro)]], prF = {v: 'f', eq: [fPoleaB], A: pr};
+EJ.pallofrod = {...EJ.pallof, col: [['De rodillas, de lado a la polea baja', 'rod', prF], ['El asa en el pecho, con dos manos', 'man', prF], ['Glúteos y abdomen apretados', 'lum', prF]],
+  mal: [['Girar los hombros', 'hom', {}, {g: 32, m: [34, 92]}]]};
+EJ.inclbarra = {...EJ.inclinado, eq: ['bancoRespaldo', 'barraMano'],
+  mal: [EJ.inclinado.mal[0], ['Codos abiertos a 90º', 'cod', {m: [42, 72], e: [40, 76]}, {m: [42, 82], e: [44, 83]}, arribaB]]};
+const rsP = {h: [128, 187], p: [202, 188], fp: -75};
+EJ.remosuelo = {...EJ.remoancho, eq: [polea(290, 178), 'agarre'], A: {...rsP, t: 8, m: [184, 153]}, B: {...rsP, t: -4, m: [148, 158]},
+  col: [['Sentado en el suelo, pies apoyados', 'pie'], ['Rodillas algo dobladas', 'rod'], ['Agarre más ancho que los hombros', 'man']],
+  mal: [['Balancear el tronco', 'hom', {t: 34, m: [204, 160]}, {t: -28, m: [138, 156]}], ['Redondear la lumbar', 'lum', {c: 12, cb: 20}, {c: 12, cb: 20}]]};
+const miP = {h: [150, 116], t: 0, p: [150, 194], m2: [192, 92]};
+EJ.militar1 = {eq: [[poste(192)], 'pesas1', [agarrado]], exc: 'vuelta', T: [1.4, 0, 3], A: {...miP, b: [36, 176]}, B: {...miP, b: [172, 182]},
+  col: [['Mancuerna a la altura del hombro', 'man'], ['La otra mano, en la torre', 'man2'], ['Glúteos y abdomen firmes', 'lum']], com: [['Empuja hacia arriba', 'man'], ['Baja hasta la oreja', 'man']],
+  exp: [['Baja en 2-3 segundos', 'man'], ['Antebrazo siempre vertical', 'cod']],
+  mal: [['Arquear la lumbar', 'lum', {c: -11, t: -10, h: [158, 116]}], ['Impulso con las piernas', 'rod', {h: [146, 130]}, {}, {rap: 1}]]};
+EJ.remobanco1 = {...EJ.remobanco, eq: ['bancoPecho', 'pesas1'], A: {...EJ.remobanco.A, m2: [176, 152]}, B: {...EJ.remobanco.B, m2: [176, 152]},
+  col: [['Boca abajo, pecho pegado', 'pecho'], ['Mancuerna en una mano', 'man'], ['La otra, agarrada al banco', 'man2']], com: [['Codo atrás, hacia la cadera', 'cod'], ['Baja despacio', 'man']],
+  exp: [['Aprieta la espalda 1 segundo arriba', 'hom'], ['Abajo, deja estirar el hombro', 'man']], mal: [['Despegar el pecho', 'pecho', {}, {t: 32, m: [144, 118]}]]};
+/* Multiestación: apoyo fijo delante de la rodilla, parte móvil levantada y polea abajo */
+const multi = [[0, () => { A.linea([216, 200], [216, -10], 7); A.pad([204, 40], [204, 116], 10); A.pad([176, 132], [208, 132]); A.linea([172, 146], [214, 146], 4); A.linea([178, 146], [186, 98], 4.5); A.disco([186, 96], 6.5, A.COL.acol); A.linea([200, 199], [232, 199], 5); A.disco([206, 190], 5, A.COL.hierro); }],
+  [3, J => { A.disco([161, 147], 7, A.COL.acol); A.linea([161, 147], [174, 146], 3.4); A.linea([206, 190], J.tob, 1.6, A.COL.cable); const d = [J.rod[0] - J.tob[0], J.rod[1] - J.tob[1]], l = Math.hypot(...d), n = [-d[1] / l, d[0] / l], c = A.punto(J.tob, [d[0] / l, d[1] / l], 3); A.linea(A.punto(c, n, 5), A.punto(c, n, -5), 5, A.COL.hierro); }]];
+const feP = {h: [145, 116], t: 12, m: [194, 88], p2: [140, 194]};
+EJ.femoralcasa = {eq: [multi], exc: 'vuelta', T: [1.3, 1, 3], A: {...feP, g: [3, -4]}, B: {...feP, g: [3, -108], fp: 80},
+  col: [['Mirando a la máquina', 'cab'], ['Parte móvil levantada y segura', [186, 98]], ['Rodilla bajo el apoyo fijo', 'rod'], ['Tobillera a la polea baja', 'tob']],
+  com: [['Talón hacia el glúteo', 'tob'], ['Sin mover la cadera', 'cad']], exp: [['Aguanta 1 segundo arriba', 'tob'], ['Baja en 3 hasta estirar casi todo', 'tob']],
+  mal: [['Despegar la rodilla del apoyo', 'rod', {}, {g: [-24, -112]}], ['Arquear la lumbar', 'lum', {}, {c: -11, t: 2, g: [-6, -116]}]]};
+const l1 = {...la, b2: [-6, -3]};
+EJ.lateral1 = {...EJ.lateral, eq: [Q.pesasV.slice(1)], A: l1, B: {...l1, b: [86, 78]}, col: [['Mancuerna en una mano', 'man'], ['Codo ligeramente doblado', 'cod']],
+  exp: [['Mano lejos, no arriba', 'man'], ['Baja en 3 segundos', 'man']], mal: [['Encoger el hombro', 'hom', {}, {sh: 9, b: [98, 92]}], ['Inclinar el cuerpo', 'pecho', {}, {t: -16, b: [84, 76]}]]};
+const ppP = {k: [118, 193], g: [0, -90], t: 14, fp: 90, b2: [20, 60]};
+EJ.predpolea = {...EJ.predicador, eq: ['predicador', polea(286, 186), 'agarre'], A: {...ppP, b: [45, 52]}, B: {...ppP, b: [45, 160]},
+  col: [['Banco inclinado frente a la polea', 'cod'], ['Todo el brazo apoyado', 'cod']], com: [['Tira del asa hacia ti', 'man'], ['Baja hasta estirar casi del todo', 'man']]};
+const dsS = {s: [112, 187], m: [87, 184], fp: -60};
+EJ.dragonsuelo = {...EJ.dragon, eq: [[[0, () => { A.pad([62, 176], [84, 176], 44); }]]], A: {...dsS, t: -146, cb: 56, g: [146, 146]}, B: {...dsS, t: -100, cb: 8, g: [100, 100]},
+  col: [['Agárrate a algo que no se mueva', 'man'], ['Apoya los hombros, no el cuello', 'hom']],
+  exp: [['Baja en 3-5 segundos', 'tob'], ['Más fácil: rodillas dobladas', 'rod', {A: {...dsS, t: -146, cb: 56, g: [146, 30], fp: 0}, B: {...dsS, t: -104, cb: 8, g: [124, 50], fp: 0}}]],
+  mal: [['Arquear la lumbar', 'lum', {}, {t: -116, c: -12, g: [84, 90]}], ['Doblar la cadera', 'cad', {g: [172, 172]}, {t: -92, g: [150, 150]}]]};
 }
