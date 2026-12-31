@@ -73,7 +73,7 @@ function limpiaEj(e, conSub = true) {
 }
 function limpiaSet(x) { x = OBJ(x); const o = {ok: !!x.ok}; if (num(x.kg) != null) o.kg = num(x.kg); if (num(x.reps) != null) o.reps = num(x.reps); return o; }
 function limpiaComidas(cs) {
-  return ARR(cs).map(c => { c = OBJ(c); return {id: ID(c.id) ? c.id : nuevoId(), n: TXT(c.n, 80) || 'Comida', items: ARR(c.items).map(i => {
+  return ARR(cs).map(c => { c = OBJ(c); return {id: c.id && ID(c.id) ? c.id : nuevoId(), n: TXT(c.n, 80) || 'Comida', items: ARR(c.items).map(i => {
     i = OBJ(i); const o = {id: ID(i.id) ? i.id : nuevoId(), n: TXT(i.n, 160) || 'Alimento', g: num(i.g), u: TXT(i.u, 20), c: ['entreno', 'descanso'].includes(i.c) ? i.c : 'siempre'};
     if (i.max != null && num(i.max) != null) o.max = num(i.max);
     if (i.finde) o.finde = true; if (i.olla) o.olla = true; return o; })}; });
@@ -231,7 +231,9 @@ function alternativas(base, usados) {
 
 /* Consejo de técnica: el que haya escrito la persona o, si no, el de tecnica.js */
 const ROT = ['Colocación', 'Cómo se hace', 'Para exprimirlo', 'Evita'];
-const tecFila = x => (window.TECNICA || []).find(([re]) => re.test(norm(x.n)));
+/* En casa (gym «casa» o día de casa) se busca antes la versión con «(casa)». */
+const enCasa = () => !!S && (!!S.plan[diaDe(sel)]?.casa || gymDe(sel) === 'casa');
+const tecFila = x => { const n = norm(x.n) + (enCasa() ? ' (casa)' : ''); return (window.TECNICA || []).find(([re]) => re.test(n)); };
 function tecBase(x) { const t = tecFila(x); return t ? t[1].map((l, i) => `${ROT[i]}: ${l}`).join('\n') : ''; }
 const tecDe = x => S.tec[x.id] ?? tecBase(x);
 const tecHtml = t => t.split('\n').filter(l => l.trim()).map(l => { const m = l.match(/^([^:]{2,24}):\s+(.+)$/); return `<p>${m ? `<b>${esc(m[1])}.</b> ${esc(m[2])}` : esc(l)}</p>`; }).join('');
@@ -318,7 +320,7 @@ function avisoCopia() {
 
 function vEntreno() {
   const k = diaDe(sel), p = S.plan[k], s = S.ses[sel], d = fechaDe(sel).getDay();
-  let h = avisoCopia() + `<div class="dayhead"><div><h2>${esc(p.n)}</h2><p class="mut">${DIAS[d]} ${fmt(sel)}${sel === hoy ? ' (hoy)' : ''} · ${esc(p.t)}</p></div><button data-a="semana">Mover días</button></div>`;
+  let h = avisoCopia() + `<div class="dayhead"><div><h2>${esc(p.n)}</h2><p class="mut">${DIAS[d]} ${fmt(sel)}${sel === hoy ? ' (hoy)' : ''} · ${p.ej && !p.casa && enCasa() ? 'En casa' : esc(p.t)}</p></div><button data-a="semana">Mover días</button></div>`;
   if (sel < lunes(hoy)) h += '<p style="margin-bottom:12px"><button data-a="dia" data-v="' + hoy + '">Volver a hoy</button></p>';
   if (p.off || p.clase) h += `<div class="big"><label class="chk"><input type="checkbox" id="hecho"${s?.hecho ? ' checked' : ''}> ${p.off ? 'Descanso cumplido' : 'Clase hecha'}</label></div>`;
   else {
@@ -347,7 +349,7 @@ function tarjeta({x, e, tipo}, i) {
   const top = mejorAntes(x.id, sel), rec = x.u && top != null && z.sets.some(q => q.ok && q.kg > top);
   const casa = S.plan[diaDe(sel)].casa;
   const info = l ? `Última (${fmt(l.f)}${l.gym && !casa && l.gym !== gymDe(sel) && nomGym(l.gym) ? ', ' + esc(nomGym(l.gym)) : ''}): <i>${l.sets.map(q => (x.u ? (x.u === '+kg' ? '+' : '') + (q.kg == null ? '-' : n2(q.kg)) + '×' : '') + (q.reps ?? '-')).join(', ')}</i>` : x.kg != null ? `Peso de partida: <i>${kgTxt(x, x.kg)}</i>` : x.u ? 'Primera vez: apunta el peso que uses' : '';
-  const por = tipo === 'hoy' ? `Solo hoy, en vez de ${esc(e.n)}` : tipo === 'gym' ? x.id === e.id ? '' : `En ${esc(nomGym(gymDe(sel)))}, en vez de ${esc(e.n)}` : tipo === 'extra' ? 'Apuntado antes de cambiar la rutina' : '';
+  const por = tipo === 'hoy' ? `Solo hoy, en vez de ${esc(e.n)}` : tipo === 'gym' ? x.id === e.id || enCasa() ? '' : `En ${esc(nomGym(gymDe(sel)))}, en vez de ${esc(e.n)}` : tipo === 'extra' ? 'Apuntado antes de cambiar la rutina' : '';
   const g = alguna || tipo === 'extra' ? null : sugiere(x, sel), ac = s?.sug?.[x.id];
   const sug = !g ? '' : ac ? `<div class="sug"><span>Hoy toca <b>${kgTxt(x, ac.kg)}</b></span><button data-a="sugNo" data-v="${esc(x.id)}">Quitar</button></div>`
     : g.txt ? `<div class="sug"><span>${g.txt}</span></div>` : `<div class="sug"><span>Hiciste todas las series a ${g.tope}. Si te sobraban 2, sube.</span><button data-a="sugSi" data-v="${esc(x.id)}" data-kg="${g.kg}" data-r="${g.reps}">Subir a ${kgTxt(x, g.kg)}</button></div>`;
@@ -546,12 +548,12 @@ function meteGyms(o, lista) {
   const dif = [];
   for (const q0 of ARR(lista)) {
     const q = OBJ(q0), n = TXT(q.nombre, 40).trim(); let g = o.gyms.find(x => x.id === q.id) || o.gyms.find(x => n && norm(x.n) === norm(n)); const ds = [];
-    if (!g) { if (!n) throw new Error('Hay un gym sin nombre.'); g = {id: ID(q.id) ? q.id : slug(n), n}; o.gyms.push(g); ds.push('Gym nuevo'); }
+    if (!g) { if (!n) throw new Error('Hay un gym sin nombre.'); g = {id: q.id && ID(q.id) ? q.id : slug(n), n}; o.gyms.push(g); ds.push('Gym nuevo'); }
     else if (n && g.n !== n) { ds.push(`${g.n} pasa a llamarse ${n}`); g.n = n; }
     if (TEMAS[q.tema]) g.tema = q.tema; if (q.cardio) g.cardio = TXT(q.cardio, 40);
     for (const [id, c0] of Object.entries(OBJ(q.cambios))) {
       const c = OBJ(c0), base = Object.values(o.plan).flatMap(p => p.ej || []).find(e => e.id === id), m = TXT(c.nombre, 120); if (!base || !m) continue;
-      const u = c.medida ?? 'kg', x = limpiaEj({id: norm(m) === norm(base.n) ? base.id : slug(m), n: m, s: c.series ?? base.s, r: c.reps ?? base.r, kg: c.kg, u, rep: u === 'segundos' ? 'seg' : null, d: base.d, nota: c.nota}, false);
+      const u = c.medida ?? 'kg', x = limpiaEj({id: c.id && ID(c.id) ? c.id : norm(m) === norm(base.n) ? base.id : slug(m), n: m, s: c.series ?? base.s, r: c.reps ?? base.r, kg: c.kg, u, rep: u === 'segundos' ? 'seg' : null, d: base.d, nota: c.nota}, false);
       if (JSON.stringify(base.sub?.[g.id]) === JSON.stringify(x)) continue;
       (base.sub ||= {})[g.id] = x; ds.push(x.id === base.id ? `${x.n}: ajustes propios` : `${x.n}, en vez de ${base.n}`);
     }
